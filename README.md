@@ -12,7 +12,7 @@
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
 
 <p align="center">
-  <b>A production-grade, distributed URL shortening engine engineered for sub-millisecond redirection lookups, atomic click tracking, and privacy-first GDPR-compliant analytics.</b>
+  <b>A distributed URL shortening engine engineered with Redis cache-aside redirection lookups, atomic click tracking, and privacy-first GDPR-compliant analytics.</b>
 </p>
 
 [Architecture Deep Dive](docs/ARCHITECTURE.md) • [API Documentation](docs/API_DOCUMENTATION.md) • [Postman Collection](docs/LinkSphere.postman_collection.json)
@@ -28,6 +28,7 @@
 - [Capacity & Permutation Math](#-capacity--permutation-math)
 - [Database Schema & Indexing Strategy](#-database-schema--indexing-strategy)
 - [API Reference & Swagger](#-api-reference--swagger)
+- [Testing & Verification](#-testing--verification)
 - [Quickstart: Run with Docker Compose](#-quickstart-run-with-docker-compose)
 - [Manual Local Development](#-manual-local-development)
 - [Production Kubernetes Deployment](#-production-kubernetes-deployment)
@@ -36,7 +37,7 @@
 
 ## 🚀 Executive Overview
 
-LinkSphere addresses the high read-to-write ratio (~100:1 to 500:1) inherent to URL shorteners. By leveraging the **Cache-Aside Pattern** with Redis, read requests bypass the relational database entirely, achieving sub-millisecond response times. Click analytics ingestion is decoupled from the user-facing request thread via a dedicated **Spring `@Async` TaskExecutor**, ensuring analytics writes never increase redirect latency.
+LinkSphere is designed for read-heavy URL shortener workloads. By leveraging the **Cache-Aside Pattern** with Redis, cache hits avoid querying PostgreSQL on the redirect path. Click analytics ingestion is decoupled from the user-facing request thread via a dedicated **Spring `@Async` TaskExecutor**, so analytics writes run asynchronously off the redirect path.
 
 ### Tech Stack
 | Tier | Technology | Purpose |
@@ -96,7 +97,7 @@ LinkSphere addresses the high read-to-write ratio (~100:1 to 500:1) inherent to 
 
 - **Base62 Collision Avoidance**: Generates 7-character alphanumeric codes with cryptographically secure random distribution, collision retries, and reserved-word filtering.
 - **Custom Vanity Aliases**: Users can define branded short links (e.g. `/r/summer-sale`) protected against duplicate usage and reserved paths.
-- **Sub-Millisecond Redirection**: In-memory Redis lookup serves high-velocity links with negligible latency.
+- **Redis Cache-Aside Redirection**: In-memory Redis lookup serves cached links without hitting PostgreSQL, with fail-open fallback to the database on cache misses or Redis errors.
 - **Privacy-Preserving Analytics (GDPR-Compliant)**:
   - Client IPs are never saved in raw text. They are hashed using SHA-256 with a secure server salt (`IpHasher`).
   - Automatically parses `User-Agent` strings into Device Type (Mobile, Desktop, Tablet), Browser, and OS.
@@ -182,6 +183,25 @@ http://localhost:8080/swagger-ui.html
 | `GET` | `/api/v1/urls/{id}/analytics` | User | Fetch click metrics, timeline, and device stats |
 | `GET` | `/r/{shortCode}` | Public | **Public redirect** returning HTTP 302 Found |
 | `GET` | `/actuator/health` | Public | Application health & readiness check |
+
+---
+
+## 🧪 Testing & Verification
+
+### Backend Automated Tests
+The backend includes **22 JUnit 5, Mockito, and Spring MockMvc tests** across 6 test suites (`Base62Test`, `ShortCodeGeneratorTest`, `UrlServiceTest`, `AuthServiceTest`, `AuthControllerIntegrationTest`, and `RedirectControllerIntegrationTest`), running integration tests against an isolated H2 PostgreSQL-compatible test profile (`application-test.yml`):
+
+```bash
+cd backend
+./mvnw test -Dspring.profiles.active=test
+```
+
+### Frontend Typecheck & Production Build
+```bash
+cd frontend
+npm ci
+npm run build
+```
 
 ---
 

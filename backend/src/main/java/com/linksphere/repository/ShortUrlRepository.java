@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -33,8 +35,12 @@ public interface ShortUrlRepository extends JpaRepository<ShortUrl, Long> {
     Page<ShortUrl> searchUserUrls(@Param("userId") Long userId, @Param("query") String query, Pageable pageable);
 
     @Modifying
-    @Query("UPDATE ShortUrl s SET s.clickCount = s.clickCount + 1, s.updatedAt = CURRENT_TIMESTAMP WHERE s.id = :id")
-    void incrementClickCount(@Param("id") Long id);
+    @Query("UPDATE ShortUrl s SET s.clickCount = s.clickCount + 1, s.updatedAt = :updatedAt WHERE s.id = :id")
+    void incrementClickCount(@Param("id") Long id, @Param("updatedAt") Instant updatedAt);
 
-    java.util.List<ShortUrl> findByIsActiveTrueAndExpiresAtBefore(java.time.Instant now);
+    default void incrementClickCount(Long id) {
+        incrementClickCount(id, Instant.now());
+    }
+
+    List<ShortUrl> findByIsActiveTrueAndExpiresAtBefore(Instant now);
 }

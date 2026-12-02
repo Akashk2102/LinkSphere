@@ -2,7 +2,7 @@
 
 ## 1. System Overview
 
-LinkSphere is a high-throughput, fault-tolerant URL shortener and click-stream analytics engine. It is optimized for high read-to-write ratio traffic (~100:1), sub-millisecond redirection lookups, and privacy-preserving GDPR-compliant analytics tracking.
+LinkSphere is a fault-tolerant URL shortener and click-stream analytics engine. It is designed for read-heavy redirection traffic using Redis cache-aside lookups, non-blocking `@Async` analytics ingestion, and privacy-preserving GDPR-compliant tracking.
 
 ---
 

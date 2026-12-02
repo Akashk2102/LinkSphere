@@ -44,7 +44,7 @@ public class RedirectController {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
         }
 
-        // 1. Fast Cache Lookup (sub-millisecond)
+        // 1. Fast Cache Lookup (Redis cache-aside)
         Optional<CachedUrl> cached = cacheService.get(shortCode);
         CachedUrl target;
 
@@ -69,7 +69,6 @@ public class RedirectController {
         // 4. Fire Non-Blocking Asynchronous Click Analytics
         String referrer = request.getHeader("Referer");
         String userAgent = request.getHeader("User-Agent");
-        String ip = extractClientIp(request);
 
         ClickEvent clickEvent = ClickEvent.builder()
                 .shortUrlId(target.getId())
